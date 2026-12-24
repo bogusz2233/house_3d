@@ -96,7 +96,8 @@
     box(9.44, -.05, 7.18, 9.84, 2.85, 8.32, P, { seg: .25, solid: true });
     // facade finishes
     wall({ ax: 'x', t: [D, D + .025], u: [.35, 9.12], y: [-.02, 2.42], holes: [[1.42, 4.29, -.02, 2.4], [6.07, 7.87, .9, 2.4]], m: [null, 'clad', 'clad'], solid: false });
-    wall({ ax: 'x', t: [-.025, 0], u: [8.80, 9.99], y: [-.2, 2.5], m: ['clad', null, 'clad'], solid: false });
+    // front: horizontal oak slats on a dark backing, from the recess to the downpipe, round the kitchen window
+    for (const [a, b] of [[.19, 1.0], [2.87, 5.19]]) { box(a, .83, -.012, b, 2.42, 0, 'black', { seg: .3, faces: 'xXyYz' }); for (let i = 0; i < 16; i++) { const y = .83 + i * .1013; box(a, y, -.045, b, y + .07, -.012, 'goldoak', { seg: .3, faces: 'xXyYz' }); } }
     wall({ ax: 'z', t: [W, W + .02], u: [5.42, 8.54], y: [-.02, 2.14], holes: [[5.50, 6.50, 1.55, 2.12], [7.46, 8.52, -.02, 2.12]], m: [null, 'concrete', 'concrete'], solid: false });
     // recess: side returns and paving
     quad([5.192, -.05, 0], [0, 0, .8], [0, 2.55, 0], [1, 0, 0], 'concrete', .25); quad([8.808, -.05, 0], [0, 0, .8], [0, 2.55, 0], [-1, 0, 0], 'concrete', .25);
@@ -148,7 +149,7 @@
     const edge = (x0, z0, x1, z1, n) => quad([x0, 2.85, z0], [x1 - x0, 0, z1 - z0], [0, UP - 2.85, 0], n, P, .25);
     edge(5.98, 5.24, 5.98, 6.21, [1, 0, 0]); edge(5.98, 5.24, 7.54, 5.24, [0, 0, 1]); edge(7.54, 4.22, 7.54, 5.24, [1, 0, 0]); edge(7.54, 4.22, 9.0, 4.22, [0, 0, 1]); edge(9.0, 4.22, 9.0, 6.21, [-1, 0, 0]); edge(5.98, 6.21, 9.0, 6.21, [0, 0, -1]);
     box(9.44, 2.68, .49, 13.5, 2.86, 6.50, P, { faces: 'y', seg: .25 }); box(9.44, 2.68, 6.64, 13.5, 2.86, 9.06, P, { faces: 'y', seg: .25 });
-    box(5.17, 2.50, -.005, 8.83, 3.0, .82, X, { seg: .3 }); box(5.19, 2.98, 0, 8.81, UP + .02, .49, X, { faces: 'z', seg: .3 });
+    box(5.19, 2.50, 0, 8.81, 2.98, .82, X, { seg: .3 }); box(5.19, 2.98, 0, 8.81, UP + .02, .49, X, { faces: 'z', seg: .3 });
     const ut = (a, b, c, d) => tiles(a, b, c, d, 'tile', UP + .004); ut(4.47, .49, 7.46, 2.80); ut(7.585, .49, 9.54, 2.80); ut(7.46, 2.02, 7.585, 2.78);
     // gable walls
     const gb = [RZ];
@@ -350,7 +351,22 @@
     const g = (x0, z0, x1, z1, s) => quad([x0, -.2, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, 1, 0], 'grass', s);
     g(-10.5, -5.65, 19.3, 27.3, .6); g(-90, -5.65, -10.5, 27.3, 12); g(19.3, -5.65, 100, 27.3, 12); g(-90, 27.3, 100, 110, 12); g(-90, -100, 100, -11.5, 12);
     quad([-90, -.21, -11.5], [190, 0, 0], [0, 0, 5.85], [0, 1, 0], 'road', 6);
-    const fence = (a, b) => { const Lf = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(Lf / 2.5); for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; box(x - .03, -.2, z - .03, x + .03, 1.15, z + .03, 'frame', { seg: 2 }); } for (const y of [.05, .32, .59, .86, 1.10]) { const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), z0 = Math.min(a[1], b[1]), z1 = Math.max(a[1], b[1]); box(x0 - .012, y - .03, z0 - .012, x1 + .012, y + .03, z1 + .012, 'frame', { seg: 9 }); } solid(Math.min(a[0], b[0]) - .05, Math.max(a[0], b[0]) + .05, Math.min(a[1], b[1]) - .05, Math.max(a[1], b[1]) + .05, -.2, 1.2); };
+    // welded-mesh panels, 2.5 m x 1.53 m with three pressed folds, between 60 x 40 posts on a concrete base board (as in a photo of the real fence)
+    const posts = new Set(), folds = [.16, .76, 1.36], PB = .07, rib = [[0, 0], ...folds.flatMap(y => [[y - .05, 0], [y, .03], [y + .05, 0]]), [1.53, 0]];
+    const fence = (a, b) => {
+      const Lf = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(Lf / 2.5)), L = Lf / n, d = [(b[0] - a[0]) / Lf, (b[1] - a[1]) / Lf], ax = Math.abs(d[0]) > .5, at = (i, s = 0) => [a[0] + d[0] * (L * i + s), a[1] + d[1] * (L * i + s)];
+      const o = ax ? [0, a[1] < 10 ? -1 : 1] : [a[0] < 5 ? -1 : 1, 0], bar = (p, q, y0, y1, t, mat, seg) => box(Math.min(p[0], q[0]) - (ax ? 0 : t), y0, Math.min(p[1], q[1]) - (ax ? t : 0), Math.max(p[0], q[0]) + (ax ? 0 : t), y1, Math.max(p[1], q[1]) + (ax ? t : 0), mat, { seg });
+      for (let i = 0; i <= n; i++) {
+        const p = at(i), k = p.map(v => v.toFixed(2)).join(); if (posts.has(k)) continue; posts.add(k);
+        bar(at(i, -.02), at(i, .02), -.2, 1.63, .03, 'fence', .9); bar(at(i, -.023), at(i, .023), 1.63, 1.645, .033, 'fence', 1);
+        for (const y of folds) bar(at(i, -.034), at(i, .034), PB + y - .02, PB + y + .02, .036, 'fence', 1); // clips
+      }
+      for (let i = 0; i < n; i++) {
+        const p = at(i, .02), q = at(i, L - .02), w = L - .04; bar(p, q, -.3, .05, .025, 'concrete', .7);
+        for (let k = 0; k < rib.length - 1; k++) { const [y0, w0] = rib[k], [y1, w1] = rib[k + 1], h = y1 - y0, s = w1 - w0, l = Math.hypot(h, s); quad([p[0] + o[0] * w0, PB + y0, p[1] + o[1] * w0], [d[0] * w, 0, d[1] * w], [o[0] * s, h, o[1] * s], [o[0] * h / l, -s / l, o[1] * h / l], 'mesh', .9, (u, v) => [u * w, y0 + v * h]); }
+      }
+      solid(Math.min(a[0], b[0]) - .05, Math.max(a[0], b[0]) + .05, Math.min(a[1], b[1]) - .05, Math.max(a[1], b[1]) + .05, -.2, 1.65);
+    };
     fence([-10.5, -5.65], [-10.5, 27.3]); fence([19.3, -5.65], [19.3, 27.3]); fence([-10.5, 27.3], [19.3, 27.3]); fence([-10.5, -5.65], [5.2, -5.65]); fence([14.9, -5.65], [19.3, -5.65]); fence([7.9, -5.65], [8.8, -5.65]);
     // garden (illustrative)
     const tree = (x, z, h, s, m = 'leaf') => { cyl(x, z, -.25, h * .55, .13 * h / 5, .07 * h / 5, 'trunk', { n: 8 }); const r = h * .23; blob(x, h * .62, z, r * 1.15, m, s); blob(x + r * .6, h * .50, z + r * .3, r * .8, m, s + 2); blob(x - r * .55, h * .54, z - r * .35, r * .85, m, s + 4); blob(x + r * .1, h * .82, z - r * .1, r * .8, m, s + 6); solid(x - .15, x + .15, z - .15, z + .15, -.2, 2); };

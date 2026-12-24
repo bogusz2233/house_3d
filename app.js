@@ -13,7 +13,7 @@
 
     /* ---------- materials ---------- */
     const U = { uSky: { value: new THREE.Color() }, uLamp: { value: new THREE.Color() }, uLift: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: 1 } };
-    const LOOK = { plaster: '#f3f1ec', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', soffit: '#6b6660', steel: '#a9adae', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#5d7f3e', leaf2: '#5c7748', trunk: '#6b5441', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#b9c6ca', car: '#93342f', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', rooftile: '#565655', lamp: '#fff6e6' };
+    const LOOK = { plaster: '#f3f1ec', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', steel: '#a9adae', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#5d7f3e', leaf2: '#5c7748', trunk: '#6b5441', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#b9c6ca', car: '#93342f', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', rooftile: '#565655', lamp: '#fff6e6' };
     const TEX = { linen: 'fabric', curtain: 'fabric', sofa: 'fabric', fabric: 'fabric', fabric2: 'fabric', terr: 'fabric' }, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), texes = {}, mats = {};
     const skyGLSL = 'uniform vec3 uSun,uTop,uHor,uGlow;vec3 skyCol(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uTop,pow(h,.55));float s=max(dot(d,uSun),0.);return c+uGlow*(pow(s,6.)*.18+pow(s,60.)*.35);}';
     const glass = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: skyGLSL + 'varying vec3 vP,vN;void main(){vec3 v=normalize(vP-cameraPosition),n=normalize(vN);float c=abs(dot(v,n));vec3 r=reflect(v,n);float f=.07+.75*pow(1.-c,3.5);vec3 q=r.y>0.?skyCol(r):uHor*.35;gl_FragColor=vec4(q,f);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
@@ -22,6 +22,7 @@
       return mats[m] ??= (() => {
         const t = TEX[m] || m, map = texes[t] ??= makeTexture(t, aniso), x = new THREE.MeshLambertMaterial({ color: LOOK[m] || '#ffffff', map: map || null, shadowSide: THREE.DoubleSide });
         if (m === 'glass' || ['leaf', 'leaf2', 'mirror', 'tile', 'rug', 'pane', 'lamp'].includes(m)) x.side = THREE.DoubleSide;
+        if (m === 'mesh') Object.assign(x, { side: THREE.DoubleSide, transparent: true, depthWrite: false });
         x.onBeforeCompile = s => {
           s.uniforms.uSky = U.uSky; s.uniforms.uLamp = U.uLamp; s.uniforms.uLift = U.uLift;
           s.vertexShader = 'attribute vec2 bk;varying vec2 vBk;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBk=bk*bk*vec2(1.2,5.);');
@@ -49,7 +50,7 @@
       g.setAttribute('bk', new THREE.BufferAttribute(light ? light.slice(off * 2, (off + n) * 2) : new Uint8Array(n * 2).fill(120), 2, true)); 
       let idx = p.idx; if (light && !d) { idx = []; const B = off * 2, dead = v => !light[B + v * 2] && p.nor[v * 3 + 1] < .5; for (let i = 0; i < p.idx.length; i += 3) if (!(dead(p.idx[i]) && dead(p.idx[i + 1]) && dead(p.idx[i + 2]))) idx.push(p.idx[i], p.idx[i + 1], p.idx[i + 2]); }
       g.setIndex(idx); off += n;
-      const m = new THREE.Mesh(g, material(p.mat)), clear = p.mat.startsWith('glass'); m.castShadow = !clear && !['grass', 'road', 'lamp'].includes(p.mat); m.receiveShadow = !clear; if (clear) m.renderOrder = 2;
+      const m = new THREE.Mesh(g, material(p.mat)), clear = p.mat.startsWith('glass'); m.castShadow = !clear && !['grass', 'road', 'lamp', 'mesh'].includes(p.mat); m.receiveShadow = !clear; if (clear) m.renderOrder = 2;
       (d ? d.g : layers[p.group]).add(m); if (!d && !clear) statics.push(m);
     }
 

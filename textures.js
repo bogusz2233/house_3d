@@ -24,12 +24,18 @@
     render: { size: [.9, .9], f(u, v) { const k = .955 + (n128(u, v) * .6 + n64(u, v) * .4 - .5) * .07; return [240 * k, 239 * k, 235 * k]; } },
     grass: { size: [7, 7], f(u, v) { const a = fbm(u, v), b = n128(u, v, 2, 2), k = .55 + a * .5 + b * .28; return [112 * k + a * 14, 134 * k, 74 * k]; } },
     road: { size: [4, 4], f(u, v) { const k = .72 + fbm(u, v) * .35 + n128(u, v) * .1; return [150 * k, 145 * k, 136 * k]; } },
+    // fence panel: upright wires every 5 cm, horizontal ones at the folds and between; the rest is see-through. v runs once up the panel
+    mesh: { size: [.05, 1.6], px: [64, 2048], f(u, v) { const w = (d, r) => Math.max(0, Math.min(1, (r - d) / .0008 + .5)), y = v * 1.6; let a = y < 1.528 ? w(Math.abs(u - .5) * .05, .0025) : 0; for (const h of [.012, .11, .21, .46, .71, .81, 1.06, 1.31, 1.41, 1.50]) a = Math.max(a, w(Math.abs(y - h), .003)); return [255, 255, 255, 255 * a]; } },
     fabric: { size: [.5, .5], f(u, v) { const k = .86 + .1 * Math.sin(u * 6.283 * 48) * Math.sin(v * 6.283 * 48) + n64(u, v) * .1; return [255 * k, 255 * k, 255 * k]; } },
     rug: { size: [1.2, 1.2], f(u, v) { const k = .84 + .1 * Math.sin(v * 6.283 * 40) + n64(u, v) * .1; return [218 * k, 206 * k, 188 * k]; } },
     stone: { size: [2, 2], f(u, v) { const k = .84 + fbm(u, v) * .2 + n128(u, v) * .06; return [205 * k, 202 * k, 196 * k]; } }
   };
   root.makeTexture = (name, aniso) => {
     const d = defs[name]; if (!d) return null;
+    if (d.px) { // raw pixels: a canvas would turn the colour of see-through pixels black
+      const [w, h] = d.px, D = new Uint8Array(w * h * 4); for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) D.set(d.f((k + .5) / w, (j + .5) / h), i);
+      const t = new THREE.DataTexture(D, w, h); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.repeat.set(1 / d.size[0], 1 / d.size[1]); t.needsUpdate = true; return t;
+    }
     const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), D = im.data;
     for (let j = 0, i = 0; j < N; j++) for (let k = 0; k < N; k++, i += 4) { const p = d.f((k + .5) / N, 1 - (j + .5) / N); D[i] = p[0]; D[i + 1] = p[1]; D[i + 2] = p[2]; D[i + 3] = 255; }
     x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.repeat.set(1 / d.size[0], 1 / d.size[1]); return t;
