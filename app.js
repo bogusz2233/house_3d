@@ -13,7 +13,7 @@
 
     /* ---------- materials ---------- */
     const U = { uSky: { value: new THREE.Color() }, uLamp: { value: new THREE.Color() }, uLift: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uCloud: { value: 1 } };
-    const LOOK = { plaster: '#f3f1ec', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', steel: '#a9adae', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#5d7f3e', leaf2: '#5c7748', brown: '#7a5140', cream: '#e2d9bf', trunk: '#6b5441', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#b9c6ca', car: '#93342f', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', rooftile: '#565655', lamp: '#fff6e6' };
+    const LOOK = { plaster: '#f3f1ec', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', steel: '#a9adae', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#5d7f3e', leaf2: '#5c7748', brown: '#7a5140', cream: '#e2d9bf', trunk: '#6b5441', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#b9c6ca', carp: '#050506', cargl: '#07090a', chrome: '#b9bdc0', alloy: '#969a9d', tyre: '#17181a', grl: '#1d1f21', lampg: '#a3abb1', amber: '#d9701c', tail: '#8f1216', plate: '#eceeec', eu: '#1f4fa8', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', rooftile: '#565655', lamp: '#fff6e6' };
     const TEX = { linen: 'fabric', curtain: 'fabric', sofa: 'fabric', fabric: 'fabric', fabric2: 'fabric', terr: 'fabric' }, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), texes = {}, mats = {};
     const skyGLSL = 'uniform vec3 uSun,uTop,uHor,uGlow;vec3 skyCol(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uTop,pow(h,.55));float s=max(dot(d,uSun),0.);return c+uGlow*(pow(s,6.)*.18+pow(s,60.)*.35);}';
     const glass = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=mat3(modelMatrix)*normal;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: skyGLSL + 'varying vec3 vP,vN;void main(){vec3 v=normalize(vP-cameraPosition),n=normalize(vN);float c=abs(dot(v,n));vec3 r=reflect(v,n);float f=.07+.75*pow(1.-c,3.5);vec3 q=r.y>0.?skyCol(r):uHor*.35;gl_FragColor=vec4(q,f);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
@@ -32,6 +32,11 @@
         if (m === 'rooftile') { // glazed tiles pick up the sky
           const lit = x.onBeforeCompile; x.customProgramCacheKey = () => 'rooftile';
           x.onBeforeCompile = s => { lit(s); for (const k of ['uSun', 'uTop', 'uHor', 'uGlow']) s.uniforms[k] = U[k]; s.fragmentShader = skyGLSL + s.fragmentShader.replace('reflectedLight.indirectDiffuse+=', 'vec3 wr=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);float fr=.035+.55*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.5);totalEmissiveRadiance+=(wr.y>0.?skyCol(normalize(wr)):uHor*.2)*fr*vBk.x*.7;reflectedLight.indirectDiffuse+='); };
+        }
+        const gloss = { carp: .018, cargl: .03, chrome: .5, alloy: .1, lampg: .12, amber: .06, tail: .06 }[m];
+        if (gloss) { // lacquer, glass and metal of the car mirror a plain garage: pale ceiling with a light strip, walls, floor
+          const lit = x.onBeforeCompile; x.customProgramCacheKey = () => 'gloss' + gloss;
+          x.onBeforeCompile = s => { lit(s); s.fragmentShader = s.fragmentShader.replace('reflectedLight.indirectDiffuse+=', `vec3 wr=normalize(inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix));float fr=${gloss.toFixed(3)}+(1.-${gloss.toFixed(3)})*.6*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),5.);float en=mix(.16,.42,smoothstep(-.12,.02,wr.y));en=mix(en,.5,smoothstep(.42,.55,wr.y))+1.4*smoothstep(.80,.86,wr.y)*smoothstep(.30,.22,abs(wr.x));totalEmissiveRadiance+=en*fr*(sk*sc+vBk.y*uLamp);reflectedLight.indirectDiffuse+=`); };
         }
         return x;
       })();
@@ -119,7 +124,7 @@
       let moving = false;
       for (const d of doors) {
         const c = cam.position, fy = c.y - 1.6, dist = Math.hypot(c.x - d.at[0], c.z - d.at[1]), same = Math.abs(fy - d.y) < 1; if (S.mode !== 'walk' && !fly) d.want = 0; else if (same && dist < (fly ? 4.2 : d.kind === 'gate' ? 2.5 : 1.45) && (!fly || d.name === 'Front door')) d.want = 1; else if (!same || dist > (d.kind === 'gate' ? 5 : 2.9)) d.want = 0;
-        if (d.t !== d.want) { d.t = clamp(d.t + Math.sign(d.want - d.t) * dt / (d.kind === 'gate' ? 2 : .75), 0, 1); const e = d.t * d.t * (3 - 2 * d.t); if (d.kind === 'swing') d.g.rotation.y = d.turn * rad * e; else if (d.kind === 'gate') d.g.rotation.x = -Math.PI / 2 * e; else d.g.position[d.ax] = d.p[d.ax === 'x' ? 0 : 2] + d.move * e; moving = true; }
+        if (d.t !== d.want) { d.t = clamp(d.t + Math.sign(d.want - d.t) * dt / (d.kind === 'gate' ? 2 : .75), 0, 1); const e = d.t * d.t * (3 - 2 * d.t); if (d.kind === 'swing') d.g.rotation.y = d.turn * rad * e; else if (d.kind === 'gate') { d.g.rotation.x = Math.PI / 2 * e; d.g.position.z = d.p[2] + 2.405 * Math.sin(Math.PI / 2 * e); } else d.g.position[d.ax] = d.p[d.ax === 'x' ? 0 : 2] + d.move * e; moving = true; }
       }
       if (moving) { shadows(); busy = true; }
       const ex = exposure(), dx = ex - expo; if (Math.abs(dx) > .002) { expo += dx * (still ? 1 : Math.min(1, dt * 3.2)); busy = true; } renderer.toneMappingExposure = expo;

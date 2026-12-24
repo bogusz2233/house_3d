@@ -140,6 +140,17 @@
         strip(e - .0005, e + .0005, lip, c === n - 1 ? -base - amp : 0, () => unit(dir(0, 1, .15)));
       }
     }
+    // Smooth curved sheet over a grid of points P[i][j]. Points in the same place share a normal; out(p) tells which way is outside
+    function surf(P, mat, out = p => [p[0], (p[1] - .6) * .5, p[2] * .2]) {
+      const b = buf(mat), acc = new Map(), id = new Map(), key = p => p.map(v => Math.round(v * 2e4) + 0).join(), cells = []; let side = 0;
+      for (let i = 0; i < P.length - 1; i++) for (let j = 0; j < P[i].length - 1; j++) {
+        const q = [P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]], u = q[2].map((c, k) => c - q[0][k]), v = q[3].map((c, k) => c - q[1][k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const o = out(q[0].map((c, k) => c)); side += n[0] * o[0] + n[1] * o[1] + n[2] * o[2]; cells.push(q);
+        for (const k of new Set(q.map(key))) { const a = acc.get(k) || acc.set(k, [0, 0, 0]).get(k); a[0] += n[0]; a[1] += n[1]; a[2] += n[2]; }
+      }
+      const s = side < 0 ? -1 : 1, at = p => { const k = key(p); if (!id.has(k)) { const a = acc.get(k); if (Math.abs(p[0]) < 1e-6) a[0] = 0; const l = Math.hypot(...a) * s; id.set(k, vert(b, p, l ? a.map(c => c / l) : [0, 1, 0])); } return id.get(k); };
+      for (const q of cells) { const [c, d, e, f] = q.map(at); tri(b, c, d, e); tri(b, c, e, f); }
+    }
     /* Wall slab. ax:'x' runs along x (thickness in z), 'z' runs along z.
        t:[near,far] u:[from,to] y:[bottom, top or function] holes:[[u0,u1,v0,v1]] m:[near,far,reveal] */
     function wall(w) {
@@ -173,7 +184,7 @@
       }
     }
     return {
-      parts, solids, dyn, box, rbox, cyl, rod, blob, prism, extrude, wall, quad, solid, panel, cuts, tileRows,
+      parts, solids, dyn, box, rbox, cyl, rod, blob, prism, extrude, wall, quad, solid, panel, cuts, tileRows, surf,
       group: g => { group = g; }, tag: g => { tag = g; },
       at(x, z, deg, f, y = 0) { const o = M, r = deg * Math.PI / 180; M = { x, y, z, c: Math.cos(r), s: Math.sin(r) }; f(); M = o; },
       door(d, f) { const g = group; group = 'd' + dyn.length; dyn.push({ id: group, layer: g, ...d }); f(); group = g; }
