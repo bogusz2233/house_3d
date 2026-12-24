@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>House walkthrough</title>
+<meta name="claude:search" content="A 3D model of a two-storey house with a 40 degree graphite roof, white walls and an oak pergola, built from its architectural drawings. Look at it from outside, lift off the roof or walk through all 17 rooms in first person, open doors, climb the stairs, and see the sun at any hour in three seasons. A virtual house tour or architectural walkthrough.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#24282b);--ink:light-dark(#23282b,#f1efea);--soft:light-dark(#5a6265,#b9bdbd);--line:light-dark(#dcdad4,#3e4549);--hit:light-dark(#edeae3,#32383c);--oak:light-dark(#8f4f24,#e2a26d);--on:light-dark(#fff,#24170d);--wall:light-dark(#2f3639,#e4e1da)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#aebfcb;color:var(--ink);font:500 16px/1.35 Barlow,"Segoe UI",sans-serif;overflow:hidden}
+canvas#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+canvas#view:active{cursor:grabbing}
+canvas#view:focus-visible{box-shadow:inset 0 0 0 3px var(--oak)}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;min-height:44px;padding:0 14px;border-radius:6px;cursor:pointer}
+button:hover{background:var(--hit)}
+button:focus-visible,input:focus-visible,g:focus-visible{outline:3px solid var(--oak);outline-offset:1px}
+button[aria-pressed=true]{background:var(--oak);color:var(--on)}
+.card{position:fixed;background:var(--bg);border-radius:10px;box-shadow:0 6px 24px #0b10142e}
+#head{left:16px;top:16px;padding:14px 18px;max-width:min(340px,calc(100vw - 150px))}
+h1{margin:0;font-size:24px;line-height:1.1;font-weight:700;text-wrap:balance}
+#head p{margin:4px 0 0;color:var(--soft);font-size:15px}
+#plan{right:16px;top:16px;width:272px;padding:10px;max-height:calc(100% - 150px);overflow-y:auto}
+#plan svg{display:block;width:100%;height:auto;margin:8px 0;touch-action:manipulation}
+.seg{display:flex;gap:2px}.seg button{flex:1 0 auto;padding:0 12px;white-space:nowrap}
+#list{display:grid}
+#list button{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;min-height:36px;padding:0 10px;font-size:15px}
+#list span{color:var(--soft);font-variant-numeric:tabular-nums}
+#list button[aria-current=true]{background:var(--hit);box-shadow:inset 0 0 0 2px var(--oak)}
+#toggle{right:16px;top:16px;display:none;font-weight:600}
+#foot{position:fixed;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}#foot .card{position:static}#dock{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 32px)}
+#go{flex:none;white-space:nowrap;background:var(--oak);color:var(--on);font-weight:700;padding:0 22px;font-size:17px}
+#go:hover{filter:brightness(1.08)}
+#more{display:none;font-weight:600}.note{margin:10px 10px 4px;color:var(--soft);font-size:14px}
+#sun{display:flex;align-items:center;gap:10px}
+#sun output{width:3.1em;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:150px;height:44px;accent-color:var(--oak);margin:0}
+#tip{padding:10px 16px;font-size:15px;width:max-content;max-width:calc(100vw - 32px);text-align:center;pointer-events:none;transition:opacity .4s}
+#stick{position:fixed;left:22px;bottom:92px;width:112px;height:112px;border-radius:50%;background:#f7f6f388;border:2px solid #fff;touch-action:none;display:none}
+#stick i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#23282b;border:2px solid #fff}
+#fade{position:fixed;inset:0;background:#23282b;opacity:0;pointer-events:none;transition:opacity .16s}
+[hidden]{display:none!important}
+@media(pointer:coarse){.walk #stick{display:block}#list button{min-height:44px}}
+@media(max-width:1100px){#toggle{display:block}#plan{display:none;top:70px;max-height:calc(100% - 82px);z-index:3}.open #plan{display:block}#head{left:12px;top:12px;padding:10px 14px}h1{font-size:20px}#toggle{right:12px;top:12px}#foot{bottom:12px}#dock{gap:4px 8px;padding:6px}#dock button{padding:0 10px}input[type=range]{width:120px}}
+@media(max-width:700px){#foot #tip{position:fixed;top:92px;left:50%;transform:translateX(-50%)}#more{display:block}#dock:not(.all) .opt{display:none}#dock.all{width:100%}.more #stick{display:none!important}}
+@media(max-width:480px){#sun{width:100%;justify-content:center}input[type=range]{flex:1}#head{max-width:calc(100vw - 118px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D view of the house. Drag to look around; when inside, use W A S D or the arrow keys to walk."></canvas>
+<div class="card" id="head"><h1 id="where">House walkthrough</h1><p id="sub" role="status">Building the house from its drawings…</p></div>
+<button class="card" id="toggle" aria-expanded="false" aria-controls="plan">Rooms</button>
+<nav class="card" id="plan" aria-label="Rooms">
+  <div class="seg" id="floors"><button data-f="0" aria-pressed="true">Ground floor</button><button data-f="1" aria-pressed="false">Upper floor</button></div>
+  <svg id="map" viewBox="-1.7 -1.4 17.4 12.6" aria-hidden="true"></svg>
+  <div id="list"></div>
+  <p class="note">Walls, openings, stairs and roof follow drawings A.1 to A.10. The roof tiles, front door, garage door and the window by the front door follow a photo of the finished house. Furniture follows the plan layout. Colours indoors, the garden and the neighbours are illustrative.</p>
+</nav>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="foot"><div class="card" id="tip" role="status" hidden></div>
+<div class="card" id="dock">
+  <button id="go">Go inside</button><button id="more" aria-expanded="false" aria-controls="dock">Light and view</button>
+  <div class="seg opt" id="cut" role="group" aria-label="What to show"><button data-c="all" aria-pressed="true">Whole house</button><button data-c="up" aria-pressed="false">Roof off</button><button data-c="low" aria-pressed="false">Ground floor</button></div>
+  <div class="seg opt" id="season" role="group" aria-label="Season"><button data-s="jun" aria-pressed="true">June</button><button data-s="mar" aria-pressed="false">March</button><button data-s="dec" aria-pressed="false">December</button></div>
+  <div id="sun" class="opt"><label for="time">Time</label><input type="range" id="time" min="4" max="23" step="0.25" value="15.5"><output id="clock" for="time">15:30</output></div>
+  <div class="seg opt"><button id="lamps" aria-pressed="false">Lights</button><button id="furn" aria-pressed="true">Furniture</button></div>
+</div></div>
+<div id="fade"></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="textures.js"></script>
+<script src="build.js"></script>
+<script src="house.js"></script>
+<script src="bake.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
