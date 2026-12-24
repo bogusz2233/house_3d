@@ -24,6 +24,10 @@
     render: { size: [.9, .9], f(u, v) { const k = .955 + (n128(u, v) * .6 + n64(u, v) * .4 - .5) * .07; return [240 * k, 239 * k, 235 * k]; } },
     grass: { size: [7, 7], f(u, v) { const a = fbm(u, v), b = n128(u, v, 2, 2), k = .55 + a * .5 + b * .28; return [112 * k + a * 14, 134 * k, 74 * k]; } },
     road: { size: [4, 4], f(u, v) { const k = .72 + fbm(u, v) * .35 + n128(u, v) * .1; return [150 * k, 145 * k, 136 * k]; } },
+    // detached garage: cream lap boards, brown ribbed gate, weathered brown roof sheets (ribs down the slope)
+    siding: { size: [2.4, 1.2], f(u, v) { const b = v * 8 % 1, k = (b < .07 ? .6 : .95 + b * .04) - fbm(u, v) * .07; return [226 * k, 216 * k, 188 * k]; } },
+    ribs: { size: [1.24, 1.24], f(u, v) { const a = u * 8 % 1, k = (a < .09 ? .42 : a < .16 ? 1.3 : .97) * (.9 + n16(u, v) * .2); return [98 * k, 66 * k, 60 * k]; } },
+    sheet: { size: [2.4, 2.4], f(u, v) { const a = v * 12 % 1, k = (a < .1 ? .66 : a < .22 ? 1.16 : 1) * (.76 + fbm(u, v) * .45); return [138 * k, 100 * k, 78 * k]; } },
     // fence panel: upright wires every 5 cm, horizontal ones at the folds and between; the rest is see-through. v runs once up the panel
     mesh: { size: [.05, 1.6], px: [64, 2048], f(u, v) { const w = (d, r) => Math.max(0, Math.min(1, (r - d) / .0008 + .5)), y = v * 1.6; let a = y < 1.528 ? w(Math.abs(u - .5) * .05, .0025) : 0; for (const h of [.012, .11, .21, .46, .71, .81, 1.06, 1.31, 1.41, 1.50]) a = Math.max(a, w(Math.abs(y - h), .003)); return [255, 255, 255, 255 * a]; } },
     fabric: { size: [.5, .5], f(u, v) { const k = .86 + .1 * Math.sin(u * 6.283 * 48) * Math.sin(v * 6.283 * 48) + n64(u, v) * .1; return [255 * k, 255 * k, 255 * k]; } },
