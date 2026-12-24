@@ -370,7 +370,7 @@
     fence([-10.5, -5.65], [-10.5, 27.3]); fence([19.3, -5.65], [19.3, 27.3]); fence([-10.5, 27.3], [19.3, 27.3]); fence([-10.5, -5.65], [5.2, -5.65]); fence([14.9, -5.65], [19.3, -5.65]); fence([7.9, -5.65], [8.8, -5.65]);
     // garden (illustrative)
     const tree = (x, z, h, s, m = 'leaf') => { cyl(x, z, -.25, h * .55, .13 * h / 5, .07 * h / 5, 'trunk', { n: 8 }); const r = h * .23; blob(x, h * .62, z, r * 1.15, m, s); blob(x + r * .6, h * .50, z + r * .3, r * .8, m, s + 2); blob(x - r * .55, h * .54, z - r * .35, r * .85, m, s + 4); blob(x + r * .1, h * .82, z - r * .1, r * .8, m, s + 6); solid(x - .15, x + .15, z - .15, z + .15, -.2, 2); };
-    tree(-7.6, 18.5, 6.0, 1); tree(-8.0, 1.5, 4.6, 2); tree(4.5, 24.6, 5.0, 4); tree(17.2, 12.8, 4.2, 5); tree(-4.8, -3.6, 3.8, 6);
+    tree(-7.6, 18.5, 6.0, 1); tree(-8.0, 1.5, 4.6, 2); tree(4.5, 24.6, 5.0, 4); tree(10.2, 21.5, 4.2, 5); tree(-4.8, -3.6, 3.8, 6);
     for (const [x, z, h, s] of [[-24, -24, 11, 1], [-14, -27, 13, 2], [-3, -23, 12, 3], [8, -26, 14, 4], [18, -24, 12, 5], [29, -27, 13, 6], [41, -23, 11, 7], [-36, -26, 13, 8], [-30, 34, 10, 9], [48, 30, 12, 10], [38, 44, 11, 11], [-14, 52, 12, 12], [12, 58, 13, 13], [-48, 20, 12, 14], [58, 4, 12, 15]]) tree(x, z, h, s, 'leaf2');
     for (let i = 0; i < 9; i++) blob(1.0 + i * .46, -.02, -.55, .26 + .05 * (i % 3), 'leaf', i, .9); for (let i = 0; i < 7; i++) blob(10 + i * .6, 0, D + .6, .26 + .06 * (i % 3), 'leaf', i + 3, .9);
     // detached garage in the south-east corner: walls 2.5 m from both boundaries, size from the orthophoto, front from a photo. Closed, no interior
@@ -397,6 +397,20 @@
       box(m - .19, e + .03, z0 - .02, m + .19, e + .36, z0, 'black'); for (let i = 0; i < 6; i++) box(m - .165, e + .06 + i * .047, z0 - .035, m + .165, e + .08 + i * .047, z0 - .02, 'dark');
       for (const [x, k] of [[13.0, .3], [13.75, .55], [14.45, .5], [15.5, .5], [16.2, .6]]) box(x, -.3, z0 - .38, x + k, -.175, z0 - .06, 'concrete');
       solid(x0, x1, z0 - .05, z1, -.3, 2.6);
+    }
+    // proposed paved drive to the back: 3.2 m lane between the side terrace and the east fence, widening into a yard in front of the detached garage
+    {
+      const y = -.189, xe = 19.0, xw = 12.5, zs = 17.8, n = 10, q = i => i / n * Math.PI / 2;
+      const front = Array.from({ length: n + 1 }, (_, i) => [15.2 + 3.8 * Math.sin(q(i)), -1.6 - 3.8 * Math.cos(q(i))]); // rounded corner inside the gate
+      const inner = Array.from({ length: n + 1 }, (_, i) => [14.3 + 1.5 * Math.cos(q(i)), 9.4 + 1.5 * Math.sin(q(i))]); // lawn corner behind the terrace
+      const along = (e, z) => { const i = Math.max(1, e.findIndex(p => p[1] >= z - 1e-6)), [a, b] = [e[i - 1], e[i]]; return a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); };
+      const slab = (z0, z1, l, r, zz = []) => K.panel((u, z) => [l(z) + (r(z) - l(z)) * u, y, z], [0, 1, 0], 'paving', K.cuts([0, 1], .125), K.cuts([z0, z1, ...zz], .5), []);
+      slab(-5.65, -5.4, () => 14.5, () => 14.9); slab(-5.4, -2, () => 14.5, z => z < -1.6 ? along(front, z) : xe, front.map(p => p[1]).filter(z => z < -2));
+      slab(-2, -1.6, () => 15.8, z => along(front, z), front.map(p => p[1]).filter(z => z > -2)); slab(-1.6, 9.4, () => 15.8, () => xe);
+      slab(9.4, 10.9, z => along(inner, z), () => xe, inner.map(p => p[1])); slab(10.9, zs, () => xw, () => xe);
+      // concrete edging where the paving meets grass
+      const edging = pts => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), o = [(b[1] - a[1]) / l * .08, (a[0] - b[0]) / l * .08]; prism([a, b, [b[0] + o[0], b[1] + o[1]], [a[0] + o[0], a[1] + o[1]]], -.3, -.18, 'concrete'); } };
+      edging([[14.9, -5.4], ...front, [xe, zs]]); edging([[xw, zs], [xw, 10.9], ...inner.slice().reverse(), [15.8, 9.1]]);
     }
     // neighbouring houses, simplified from the site plan
     const nb = (x0, z0, x1, z1, h, r) => { box(x0, -.3, z0, x1, h, z1, X, { seg: 6 }); const m = (z0 + z1) / 2; extrude([[z0 - .5, h - .3], [m, r], [z1 + .5, h - .3]], x0 - .5, x1 + .5, 'roof2'); solid(x0, x1, z0, z1, -.3, h); for (let x = x0 + 1.4; x < x1 - 1.5; x += 3) for (const z of [z0 - .02, z1 + .02]) quad([x, .8, z], [1.4, 0, 0], [0, 1.4, 0], [0, 0, z < m ? -1 : 1], 'pane', 9); };
