@@ -16,10 +16,10 @@
 
     /* ---------- materials ---------- */
     const U = Look.uniforms();
-    const LOOK = { plinth: '#c9cdcf', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#55783a', leaf2: '#46603a', brown: '#7a5140', cream: '#e2d9bf', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#dfe6e8', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', lamp: '#fff6e6' };
+    const LOOK = { drip: '#121314', plinth: '#c9cdcf', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#55783a', leaf2: '#46603a', brown: '#7a5140', cream: '#e2d9bf', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#dfe6e8', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', lamp: '#fff6e6' };
     // the Audi in the garage (car.js): colour, roughness, metalness
     const CAR = { carp: ['#07080a', .10, 0], cargl: ['#07090a', .05, 0], chrome: ['#b9bdc0', .22, .9], alloy: ['#a9adb0', .30, .75], tyre: ['#17181a', .85, 0], grl: ['#1d1f21', .5, 0], lampg: ['#a3abb1', .08, .3], amber: ['#d9701c', .2, 0], tail: ['#8f1216', .15, 0], plate: ['#eceeec', .5, 0], eu: ['#1f4fa8', .5, 0] };
-    const TEX = { plinth: 'stone', linen: 'fabric', curtain: 'fabric', sofa: 'fabric', fabric: 'fabric', fabric2: 'fabric', terr: 'fabric' }, texture = makeTextures(renderer, coarse), mats = {}, glass = Look.glass(U);
+    const TEX = { drip: 'metal', plinth: 'stone', linen: 'fabric', curtain: 'fabric', sofa: 'fabric', fabric: 'fabric', fabric2: 'fabric', terr: 'fabric' }, texture = makeTextures(renderer, coarse), mats = {}, glass = Look.glass(U);
     const material = m => m === 'glass' || m === 'glass2' ? glass : mats[m] ??= CAR[m] ? Look.surface('car', U, {}, { color: CAR[m][0], roughness: CAR[m][1], metalness: CAR[m][2], side: THREE.DoubleSide }) : Look.surface(m, U, texture(TEX[m] || m), { color: LOOK[m] || '#ffffff',
       ...(['leaf', 'leaf2', 'mirror', 'tile', 'rug', 'pane', 'lamp', 'mesh'].includes(m) && { side: THREE.DoubleSide }), ...(m === 'mesh' && { transparent: true, depthWrite: false }) });
     const dress = (m, V, tint) => Look.surface(m, V, texture(TEX[m] || m), { color: tint || LOOK[m] || '#ffffff' });
@@ -81,6 +81,7 @@
         for (let i = 0; i < n; i++) { const [x, y, z] = p.pos.slice(i * 3, i * 3 + 3), [a, c, e] = p.nor.slice(i * 3, i * 3 + 3); if (own) { [b[i * 2], b[i * 2 + 1]] = own(x, y, z, a, c, e); continue; } let s = 1e-9, u = 14e-9, v = 110e-9; for (const q of pts) { const f = a * q[3] + c * q[4] + e * q[5]; if (f < .3) continue; const k = f * f / ((q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2 + eps) ** 1.7; s += k; u += k * q[6]; v += k * q[7]; } b[i * 2] = u / s; b[i * 2 + 1] = v / s; }
         for (const [k, a, s] of [['position', p.pos, 3], ['normal', p.nor, 3], ['uv', p.mat === 'oak' ? Look.grain(p) : p.uv, 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), s)); g.setAttribute('bk', new THREE.BufferAttribute(b, 2, true)); g.setIndex(p.idx); const m = new THREE.Mesh(g, material(p.mat)); m.castShadow = m.receiveShadow = true; m.layers.enable(1); layers[p.group].add(m); statics.push(m); } };
     const closed = Stairs.build(); joinIn(closed.hall, () => false, Stairs.glow); joinIn(closed.stair, (x, y, z) => x > 5.9 && x < 9.1 && z > 3.4 && z < 6.3 && y > -.1 && y < 3.3);
+    { const q = Balcony.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const q = Sills.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const q = Plinth.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const d = Doors.build(parts, light); joinIn([...d.wall.parts.values()], () => false, d.glow); } // garage to boiler room
