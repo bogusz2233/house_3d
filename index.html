@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>House walkthrough</title>
-<meta name="claude:search" content="A 3D model of a two-storey house with a 40 degree graphite roof, white walls and an oak pergola, built from its architectural drawings. Look at it from outside, lift off the roof or walk through all 17 rooms in first person, open doors, climb the stairs, and see the sun at any hour in three seasons. A virtual house tour or architectural walkthrough.">
+<meta name="claude:search" content="A 3D model of a two-storey house with a 40 degree graphite roof, white walls and an oak pergola, built from its architectural drawings. Look at it from outside, lift off the roof or walk through all 17 rooms as a person 1.76 m tall or in first person, open doors, climb the stairs, and see the sun at any hour in three seasons. A virtual house tour or architectural walkthrough.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -35,7 +35,7 @@ h1{margin:0;font-size:24px;line-height:1.1;font-weight:700;text-wrap:balance}
 #foot{position:fixed;left:0;right:0;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}#foot .card{position:static}#dock{pointer-events:auto;display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px;align-items:center;justify-content:center;width:max-content;max-width:calc(100vw - 32px)}
 #go{flex:none;white-space:nowrap;background:var(--oak);color:var(--on);font-weight:700;padding:0 22px;font-size:17px}
 #go:hover{filter:brightness(1.08)}
-#more{display:none;font-weight:600}.note{margin:10px 10px 4px;color:var(--soft);font-size:14px}
+#climb{pointer-events:auto;font-weight:700;padding:0 20px}#climb:hover{background:var(--bg);filter:brightness(1.15)}#more{display:none;font-weight:600}.note{margin:10px 10px 4px;color:var(--soft);font-size:14px}
 #sun{display:flex;align-items:center;gap:10px}
 #sun output{width:3.1em;font-variant-numeric:tabular-nums;font-weight:600}
 input[type=range]{width:150px;height:44px;accent-color:var(--oak);margin:0}
@@ -44,7 +44,7 @@ input[type=range]{width:150px;height:44px;accent-color:var(--oak);margin:0}
 #stick i{position:absolute;left:32px;top:32px;width:44px;height:44px;border-radius:50%;background:#23282b;border:2px solid #fff}
 #fade{position:fixed;inset:0;background:#23282b;opacity:0;pointer-events:none;transition:opacity .16s}
 [hidden]{display:none!important}
-@media(pointer:coarse){.walk #stick{display:block}#list button{min-height:44px}}
+@media(pointer:coarse){#climb{align-self:flex-end;margin-right:16px}.walk #stick{display:block}#list button{min-height:44px}}
 @media(max-width:1100px){#toggle{display:block}#plan{display:none;top:70px;max-height:calc(100% - 82px);z-index:3}.open #plan{display:block}#head{left:12px;top:12px;padding:10px 14px}h1{font-size:20px}#toggle{right:12px;top:12px}#foot{bottom:12px}#dock{gap:4px 8px;padding:6px}#dock button{padding:0 10px}input[type=range]{width:120px}}
 @media(max-width:700px){#foot #tip{position:fixed;top:92px;left:50%;transform:translateX(-50%)}#more{display:block}#dock:not(.all) .opt{display:none}#dock.all{width:100%}.more #stick{display:none!important}}
 @media(max-width:480px){#sun{width:100%;justify-content:center}input[type=range]{flex:1}#head{max-width:calc(100vw - 118px)}}
@@ -56,16 +56,18 @@ input[type=range]{width:150px;height:44px;accent-color:var(--oak);margin:0}
 <div class="card" id="head"><h1 id="where">House walkthrough</h1><p id="sub" role="status">Building the house from its drawings…</p></div>
 <button class="card" id="toggle" aria-expanded="false" aria-controls="plan">Rooms</button>
 <nav class="card" id="plan" aria-label="Rooms">
-  <div class="seg" id="floors"><button data-f="0" aria-pressed="true">Ground floor</button><button data-f="1" aria-pressed="false">Upper floor</button></div>
+  <div class="seg" id="floors"><button data-f="0" aria-pressed="true">Ground</button><button data-f="1" aria-pressed="false">Upper</button><button data-f="2" aria-pressed="false">Attic</button></div>
   <svg id="map" viewBox="-1.7 -1.4 17.4 12.6" aria-hidden="true"></svg>
   <div id="list"></div>
-  <p class="note">Walls, openings, stairs and roof follow drawings A.1 to A.10. The roof tiles, front door, garage door, front wall slats, the window by the front door, the panel fence and the front of the detached garage follow photos of the real ones. The car in the garage is an Audi A4 Avant (2005) at its true size: 4.59 m long, 1.77 m wide, 1.43 m high. Furniture follows the plan layout. The paved drive along the east side to the detached garage is a proposal. Colours indoors, the garden and the neighbours are illustrative.</p>
+  <p class="note">Walls, openings, stairs and roof follow drawings A.1 to A.10, except that the knee wall and the whole roof with its ceilings stand 25 cm higher, as built. The roof tiles, front door, garage door, front wall slats, the window by the front door, the panel fence and the front of the detached garage follow photos of the real ones. The car in the garage is an Audi A4 Avant (2005) at its true size: 4.59 m long, 1.77 m wide, 1.43 m high. The black Toyota RAV4 (2007) and the champagne Mitsubishi Outlander (2012) in the yard are simplified models. The enclosed stairs seen from the entrance hall follow a photo of the plastered shell, with sizes read from it. The wall between the laundry and the bathroom has no door, as built. The person you walk as is 1.76 m tall. Furniture follows the plan layout. The paved drive along the east side to the detached garage, with the yard widened for two parked cars, is a proposal. The folding attic ladder, the attic floor and the things stored there are a proposal. The six birches at the back stand where two photos of the yard put them, to within about a metre; they are green in June and bare in March and December. Colours indoors, the rest of the garden and the neighbours are illustrative.</p>
 </nav>
 <div id="stick" aria-hidden="true"><i></i></div>
 <div id="foot"><div class="card" id="tip" role="status" hidden></div>
+<button class="card" id="climb" hidden>Climb to the attic</button>
 <div class="card" id="dock">
   <button id="go">Go inside</button><button id="more" aria-expanded="false" aria-controls="dock">Light and view</button>
   <div class="seg opt" id="cut" role="group" aria-label="What to show"><button data-c="all" aria-pressed="true">Whole house</button><button data-c="up" aria-pressed="false">Roof off</button><button data-c="low" aria-pressed="false">Ground floor</button></div>
+  <div class="seg opt" id="who" role="group" aria-label="Walking view" hidden><button data-v="body" aria-pressed="true">See the person</button><button data-v="eyes" aria-pressed="false">Own eyes</button></div>
   <div class="seg opt" id="season" role="group" aria-label="Season"><button data-s="jun" aria-pressed="true">June</button><button data-s="mar" aria-pressed="false">March</button><button data-s="dec" aria-pressed="false">December</button></div>
   <div id="sun" class="opt"><label for="time">Time</label><input type="range" id="time" min="4" max="23" step="0.25" value="15.5"><output id="clock" for="time">15:30</output></div>
   <div class="seg opt"><button id="lamps" aria-pressed="false">Lights</button><button id="furn" aria-pressed="true">Furniture</button></div>
@@ -73,9 +75,17 @@ input[type=range]{width:150px;height:44px;accent-color:var(--oak);margin:0}
 <div id="fade"></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="textures.js"></script>
+<script src="render.js"></script>
 <script src="build.js"></script>
 <script src="car.js"></script>
 <script src="house.js"></script>
+<script src="raise.js"></script>
+<script src="bath.js"></script>
+<script src="cars.js"></script>
+<script src="stairs.js"></script>
+<script src="attic.js"></script>
+<script src="person.js"></script>
+<script src="birch.js"></script>
 <script src="bake.js"></script>
 <script src="app.js"></script>
 </body>
