@@ -18,12 +18,12 @@
         let e = .30 + .10 * ny; for (const b of BULBS) { const dx = b - x, dy = 7.42 + H0 - y, dz = RZ - z, d = dx * dx + dy * dy + dz * dz, l = Math.sqrt(d) || 1; e += 1.9 * Math.max(0, (dx * nx + dy * ny + dz * nz) / l * .85 + .15) / (d + .45); } return Math.sqrt(Math.min(e, 4.6) / 5); };
       const mesh = (p, mat, bk, to) => { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', p.pos, 3], ['normal', p.nor, 3], ['uv', p.uv, 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), s)); g.setAttribute('bk', bk); g.setIndex(p.idx); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.layers.enable(1); to.add(m); hits.push(m); return m; };
       const lit = p => { const n = p.pos.length / 3, b = new Float32Array(n * 2); for (let i = 0; i < n; i++) b[i * 2 + 1] = glow(...p.pos.slice(i * 3, i * 3 + 3), ...p.nor.slice(i * 3, i * 3 + 3)); return new THREE.BufferAttribute(b, 2); };
-      const LOOKS = { boards: ['oak', '#e2c79c'], rafter: ['oak', '#c49c68'], wood: ['wood', '#dccbb0'], plaster: ['plaster', '#d9d6cf'] }, mats = { joint: Look.surface('black', UA, {}, { color: '#1a130c', roughness: 1 }), pipe: Look.surface('steel', UA, {}, { color: '#878c90', roughness: .5, metalness: 0 }) }, put = (K, to) => { for (const p of K.parts.values()) { if (p.mat !== 'plaster') p.uv = Look.grain(p); mesh(p, mats[p.mat] ??= dress(LOOKS[p.mat]?.[0] || p.mat, UA, LOOKS[p.mat]?.[1]), lit(p), to); } };
+      const LOOKS = { boards: ['oak', '#e2c79c'], rafter: ['oak', '#c49c68'], osb: ['osb', '#f0e6d6'], plaster: ['plaster', '#d9d6cf'] }, mats = { joint: Look.surface('black', UA, {}, { color: '#1a130c', roughness: 1 }), pipe: Look.surface('steel', UA, {}, { color: '#878c90', roughness: .5, metalness: 0 }) }, put = (K, to) => { for (const p of K.parts.values()) { if (p.mat !== 'plaster') p.uv = Look.grain(p); mesh(p, mats[p.mat] ??= dress(LOOKS[p.mat]?.[0] || p.mat, UA, LOOKS[p.mat]?.[1]), lit(p), to); } };
 
       /* ---------- the space ---------- */
       const K = Kit(); K.group('a');
       const slope = s => (u, v, t) => [u, RT - v * S - t * C, RZ + s * (v * C - t * S)], from = t => t * TAN, to = t => (RT - t * C - Y) / S;
-      K.panel((x, z) => [x, Y, z], [0, 1, 0], 'wood', K.cuts([X0, X1, HOLE[0], HOLE[1]], .3), K.cuts([RZ - half, RZ + half, HOLE[2], HOLE[3]], .3), [HOLE]);
+      K.panel((x, z) => [x, Y, z], [0, 1, 0], 'osb', K.cuts([X0, X1, HOLE[0], HOLE[1]], .3), K.cuts([RZ - half, RZ + half, HOLE[2], HOLE[3]], .3), [HOLE]);
       for (const s of [-1, 1]) {
         const map = slope(s), n = [0, -C, -s * S];
         for (let i = 0; from(.345) + i * .19 < to(.345); i++) { const a = from(.345) + i * .19, b = Math.min(to(.345), a + .184); K.panel((u, v) => map(u, v, .345), n, 'boards', K.cuts([X0, X1], .4), [a, (a + b) / 2, b], [], null, (u, v) => [u, v]); } // roof boards, one by one, with a dark joint between

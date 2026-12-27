@@ -11,7 +11,7 @@
     // tone, edges and shadow softness are handled in render.js
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap; renderer.shadowMap.autoUpdate = false; renderer.info.autoReset = false; Look.softShadows(coarse ? 7 : 16);
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 1, .06, 400); cam.rotation.order = 'YXZ';
-    const { K, rooms, surfaces: ground, ceiling: flat, UP, W, D } = Plinth.apply(Doors.apply(Bath.apply(Raise.apply(House.build())))); rooms.push(Attic.room); Stairs.tidy(K.solids); Birches.tidy(K.solids);
+    const { K, rooms, surfaces: ground, ceiling: flat, UP, W, D } = Layout.apply(Plinth.apply(Doors.apply(Bath.apply(Raise.apply(House.build()))))); rooms.push(Attic.room); Stairs.tidy(K.solids); Birches.tidy(K.solids);
     const BASE = [0, UP, Attic.Y], level = y => y > 5.4 ? 2 : y > 2.6 ? 1 : 0;
 
     /* ---------- materials ---------- */
@@ -19,7 +19,7 @@
     const LOOK = { drip: '#121314', plinth: '#c9cdcf', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#55783a', leaf2: '#46603a', brown: '#7a5140', cream: '#e2d9bf', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#dfe6e8', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', lamp: '#fff6e6' };
     // the Audi in the garage (car.js): colour, roughness, metalness
     const CAR = { carp: ['#07080a', .10, 0], cargl: ['#07090a', .05, 0], chrome: ['#b9bdc0', .22, .9], alloy: ['#a9adb0', .30, .75], tyre: ['#17181a', .85, 0], grl: ['#1d1f21', .5, 0], lampg: ['#a3abb1', .08, .3], amber: ['#d9701c', .2, 0], tail: ['#8f1216', .15, 0], plate: ['#eceeec', .5, 0], eu: ['#1f4fa8', .5, 0] };
-    const TEX = { drip: 'metal', plinth: 'stone', linen: 'fabric', curtain: 'fabric', sofa: 'fabric', fabric: 'fabric', fabric2: 'fabric', terr: 'fabric' }, texture = makeTextures(renderer, coarse), mats = {}, glass = Look.glass(U);
+    const TEX = { wood: 'herring', drip: 'metal', plinth: 'stone', linen: 'fabric', curtain: 'fabric', sofa: 'fabric', fabric: 'fabric', fabric2: 'fabric', terr: 'fabric' }, texture = makeTextures(renderer, coarse), mats = {}, glass = Look.glass(U);
     const material = m => m === 'glass' || m === 'glass2' ? glass : mats[m] ??= CAR[m] ? Look.surface('car', U, {}, { color: CAR[m][0], roughness: CAR[m][1], metalness: CAR[m][2], side: THREE.DoubleSide }) : Look.surface(m, U, texture(TEX[m] || m), { color: LOOK[m] || '#ffffff',
       ...(['leaf', 'leaf2', 'mirror', 'tile', 'rug', 'pane', 'lamp', 'mesh'].includes(m) && { side: THREE.DoubleSide }), ...(m === 'mesh' && { transparent: true, depthWrite: false }) });
     const dress = (m, V, tint) => Look.surface(m, V, texture(TEX[m] || m), { color: tint || LOOK[m] || '#ffffff' });
@@ -31,6 +31,7 @@
     const shut = doors.find(d => Math.abs(d.at[0] - 7.46) < .02 && Math.abs(d.at[1] - 2.4) < .02); shut.g.visible = false; // the door that is not there: laundry to bathroom
     const parts = [...K.parts.values()], total = parts.reduce((s, p) => s + p.pos.length / 3, 0);
     let light = null; if (self.BAKE && BAKE.n === total) { const s = atob(BAKE.data); light = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) light[i] = s.charCodeAt(i); }
+    Layout.relight(parts, light);
     // The grey cladding beside the entrance door (drawn in house.js) is not shown. The white wall behind it was baked in its shade, so it takes over the light that fell on the cladding.
     const EAST = W, clad = (P, i) => P[i * 3] > EAST - .001 && P[i * 3] < EAST + .021 && P[i * 3 + 1] > -.03 && P[i * 3 + 1] < 2.15 && P[i * 3 + 2] > 5.41 && P[i * 3 + 2] < 8.55;
     if (light) { let o = 0, from = [], to = []; for (const p of parts) { const n = p.pos.length / 3; if (p.group === 'g' && (p.mat === 'concrete' || p.mat === 'render')) for (let i = 0; i < n; i++) if (p.nor[i * 3] > .9 && clad(p.pos, i)) (p.mat === 'concrete' ? from : to).push([p.pos[i * 3 + 1], p.pos[i * 3 + 2], o + i]); o += n; }
@@ -40,7 +41,7 @@
     const soak = (p, near) => { const n = p.pos.length / 3, b = new Uint8Array(n * 2); for (let i = 0; i < n; i++) { let s = 1e-9, d = 120e-9, l = 0; for (const [x, z, u, v] of near) { const k = 1 / ((x - p.pos[i * 3]) ** 2 + (z - p.pos[i * 3 + 2]) ** 2 + .01) ** 2; s += k; d += k * u; l += k * v; } b[i * 2] = d / s; b[i * 2 + 1] = l / s; } return new THREE.BufferAttribute(b, 2, true); };
     const patch = [99, -99, 99, -99], aloft = [];
     let off = 0; const statics = [];
-    { const side = doors.find(d => d.name === 'Boiler room door').id; for (const p of parts) if (p.group === side && p.mat === 'frame') p.mat = 'goldv'; } // the side door has the wood finish of the front door
+    { const side = doors.find(d => d.name === 'Boiler room door').id; for (const p of parts) if (p.group === side && p.mat === 'frame') p.mat = 'goldv'; const pan = doors.find(d => d.name === 'Pantry').id; for (const p of parts) if (p.group === pan && p.mat === 'doorw') p.mat = 'cab'; } // the side door has the wood finish of the front door
     for (const p of parts) {
       const n = p.pos.length / 3, g = new THREE.BufferGeometry(), d = doors.find(d => d.id === p.group), pos = new Float32Array(p.pos);
       if (d) for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] -= d.p[k];
@@ -57,6 +58,7 @@
         if (light && p.group === 'r') for (let i = 0; i < n; i++) { const [x, y, z] = [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]]; if (Math.abs(y - 5.7 - Raise.H) < .002 && p.nor[i * 3 + 1] < -.9 && x > 4.47 && x < 7 && z > 3.02 && z < 5.6 && (x < a || x > b || z < c || z > e)) aloft.push([x, z, light[(off + i) * 2], light[(off + i) * 2 + 1]]); }
       }
       const gone = Stairs.gone(p) || Doors.gone(p) || Plinth.gone(p) || Sills.gone(p) || Birches.gone(p) || (p.group === 'u' && p.mat === 'doorw' && (T => T.every(v => p.pos[v * 3] > 7.44 && p.pos[v * 3] < 7.61 && p.pos[v * 3 + 2] > 1.95 && p.pos[v * 3 + 2] < 2.85 && p.pos[v * 3 + 1] < 5.33))); if (gone) { const keep = []; for (let i = 0; i < idx.length; i += 3) if (!gone([idx[i], idx[i + 1], idx[i + 2]])) keep.push(idx[i], idx[i + 1], idx[i + 2]); idx = keep; }
+      { const old = Layout.gone(p); if (old) { const keep = []; for (let i = 0; i < idx.length; i += 3) if (!old([idx[i], idx[i + 1], idx[i + 2]])) keep.push(idx[i], idx[i + 1], idx[i + 2]); idx = keep; } }
       g.setIndex(idx); off += n;
       const m = new THREE.Mesh(g, material(p.mat)), clear = p.mat.startsWith('glass'); m.castShadow = !clear && !['grass', 'road', 'lamp', 'mesh'].includes(p.mat); m.receiveShadow = !clear; if (clear) m.renderOrder = 2;
       (d ? d.g : layers[p.group]).add(m); if (!d && !clear) statics.push(m);
@@ -79,8 +81,8 @@
     const joinIn = (list, where, own, eps = .05) => { const pts = []; let o = 0; if (light) for (const p of parts) { const n = p.pos.length / 3; if ('gu'.includes(p.group) && (p.mat === 'plaster' || p.mat === 'tile')) for (let i = 0; i < n; i++) { const [x, y, z] = [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]], u = light[(o + i) * 2], v = light[(o + i) * 2 + 1]; if (u > 3 && v > 20 && where(x, y, z)) pts.push([x, y, z, p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2], u, v]); } o += n; }
       for (const p of list) { const n = p.pos.length / 3, b = new Uint8Array(n * 2), g = new THREE.BufferGeometry();
         for (let i = 0; i < n; i++) { const [x, y, z] = p.pos.slice(i * 3, i * 3 + 3), [a, c, e] = p.nor.slice(i * 3, i * 3 + 3); if (own) { [b[i * 2], b[i * 2 + 1]] = own(x, y, z, a, c, e); continue; } let s = 1e-9, u = 14e-9, v = 110e-9; for (const q of pts) { const f = a * q[3] + c * q[4] + e * q[5]; if (f < .3) continue; const k = f * f / ((q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2 + eps) ** 1.7; s += k; u += k * q[6]; v += k * q[7]; } b[i * 2] = u / s; b[i * 2 + 1] = v / s; }
-        for (const [k, a, s] of [['position', p.pos, 3], ['normal', p.nor, 3], ['uv', p.mat === 'oak' ? Look.grain(p) : p.uv, 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), s)); g.setAttribute('bk', new THREE.BufferAttribute(b, 2, true)); g.setIndex(p.idx); const m = new THREE.Mesh(g, material(p.mat)); m.castShadow = m.receiveShadow = true; m.layers.enable(1); layers[p.group].add(m); statics.push(m); } };
-    const closed = Stairs.build(); joinIn(closed.hall, () => false, Stairs.glow); joinIn(closed.stair, (x, y, z) => x > 5.9 && x < 9.1 && z > 3.4 && z < 6.3 && y > -.1 && y < 3.3);
+        for (const [k, a, s] of [['position', p.pos, 3], ['normal', p.nor, 3], ['uv', p.mat === 'oak' ? Look.grain(p) : p.uv, 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), s)); g.setAttribute('bk', new THREE.BufferAttribute(b, 2, true)); g.setIndex(p.idx); const m = new THREE.Mesh(g, material(p.mat)), clear = p.mat.startsWith('glass'); m.castShadow = !clear && p.mat !== 'lamp'; m.receiveShadow = !clear; layers[p.group].add(m); if (clear) m.renderOrder = 2; else { m.layers.enable(1); statics.push(m); } } };
+    const closed = Stairs.build(); { const own = Layout.glow('stairs', Stairs.glow); joinIn(closed.hall, () => false, own); joinIn(closed.stair, () => false, own); joinIn([...Layout.kit.parts.values()], () => false, Layout.glow('kit')); }
     { const q = Balcony.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const q = Sills.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const q = Plinth.build(parts, light); joinIn(q.parts, () => false, q.glow); }
@@ -93,8 +95,9 @@
     const surfaces = (x, z) => { const o = ground(x, z); if (onLad(x, z)) o.push(Attic.ramp(z)); if (Attic.under(x, z) && !Attic.inHole(x, z)) o.push(Attic.Y); return o; };
     const ceiling = (x, z, y) => inAttic(x, z, y) || y > 2.6 && lad.t > .98 && Attic.inHole(x, z) ? Attic.inner(z) : y < .3 && Stairs.under(x, z) ? Stairs.soffit(x, z) : flat(x, z, y);
     const lawn = Look.grass([...parts, ...added], light, U, texture('grass'), coarse); layers.s.add(lawn); lawn.layers.set(2);
+    const hedge = Hedge.build(U, sprays, coarse, K.solids); layers.s.add(hedge.all);
     const dome = Look.dome(U); scene.add(dome); cam.layers.enable(2);
-    const pipe = Look.pipeline(renderer, U, coarse), probe = Look.probe(renderer, scene, U, coarse), mirror = Look.mirror(renderer, scene, U), MIRRORS = { wc: [7.142, -1], bath: [7.447, -1], entrance: [7.316, 1] };
+    const pipe = Look.pipeline(renderer, U, coarse), probe = Look.probe(renderer, scene, U, coarse), mirror = Look.mirror(renderer, scene, U), MIRRORS = { wc: [7.142, -1], bath: [7.447, -1], corridor: [7.142, -1] };
     const sun = new THREE.DirectionalLight('#fff', 1), SC = new THREE.Vector3(7.5, 1.5, 8.5); sun.castShadow = true; sun.shadow.mapSize.setScalar(coarse ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.target.position.copy(SC); scene.add(sun, sun.target);
     // Declination, equation of time (min), clock offset from UTC. Site: 53.0° N, 23.1° E; the house is turned 12° clockwise from north.
     const SEASON = { jun: [23.44, -1.8, 2], mar: [0, -7.4, 1], dec: [-23.44, 1.8, 1] };
@@ -108,7 +111,7 @@
       sun.color.copy(col('#fff1df', '#ff9a4d', warm)); sun.intensity = 11.5 * up * mix(1, .6, warm); U.uNight.value = 1 - smooth(-11, -3, elev);
       U.uSky.value.copy(col('#dfeaf7', '#f2cdb4', warm * .45)).multiplyScalar(mix(.05, 1.5, day * day)); if (day < .5) U.uSky.value.lerp(new THREE.Color(.035, .055, .11), 1 - day * 2);
       U.uTop.value.copy(col('#0e1c3c', '#3f7fc4', day)).multiplyScalar(mix(.22, 1.9, day)); U.uHor.value.copy(col('#1d2740', '#cfe0ea', day)).lerp(new THREE.Color('#f0a878'), warm * smooth(-8, 0, elev) * .6).multiplyScalar(mix(.34, 2.2, day)); U.uGlow.value.copy(sun.color).multiplyScalar(mix(0, 3.2, smooth(-5, 5, elev))); U.uCloud.value = day;
-      birches.season(S.season); if (S.autoLamps) S.lamps = elev < 3; setLamps(); const h = Math.floor(S.time), m = Math.round((S.time - h) * 60); $('clock').value = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); shadows(); stale = true; wake();
+      birches.season(S.season); hedge.season(S.season); if (S.autoLamps) S.lamps = elev < 3; setLamps(); const h = Math.floor(S.time), m = Math.round((S.time - h) * 60); $('clock').value = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); shadows(); stale = true; wake();
     }
     function setLamps() { U.uLamp.value.set(S.lamps ? '#ffd5a6' : '#000').multiplyScalar(.62); const l = material('lamp'); l.emissive.set(S.lamps ? '#ffdcae' : '#000'); l.emissiveIntensity = 3; const s = material('shade'); s.emissive.set(S.lamps ? '#ffb871' : '#000'); s.emissiveIntensity = .9; const p = material('pane'); p.emissive.set(S.lamps && elev < 3 ? '#8a5a2c' : '#000'); $('lamps').setAttribute('aria-pressed', S.lamps); stale = true; wake(); }
     const shadows = () => { renderer.shadowMap.needsUpdate = true; };
