@@ -57,7 +57,7 @@
           const cut = over && (p.group === 'u' ? Math.min(...Y) > 5.67 + Raise.H && Math.max(...Y) < 5.705 + Raise.H && x0 > a - .01 && x1 < b + .01 : Math.min(...Y) > 5.69 + Raise.H && Math.max(...Y) < 5.93 + Raise.H); if (cut && p.group === 'r') { patch[0] = Math.min(patch[0], x0); patch[1] = Math.max(patch[1], x1); patch[2] = Math.min(patch[2], z0); patch[3] = Math.max(patch[3], z1); } if (!cut) keep.push(idx[i], idx[i + 1], idx[i + 2]); } idx = keep;
         if (light && p.group === 'r') for (let i = 0; i < n; i++) { const [x, y, z] = [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]]; if (Math.abs(y - 5.7 - Raise.H) < .002 && p.nor[i * 3 + 1] < -.9 && x > 4.47 && x < 7 && z > 3.02 && z < 5.6 && (x < a || x > b || z < c || z > e)) aloft.push([x, z, light[(off + i) * 2], light[(off + i) * 2 + 1]]); }
       }
-      const gone = Stairs.gone(p) || Doors.gone(p) || Plinth.gone(p) || Sills.gone(p) || Birches.gone(p) || (p.group === 'u' && p.mat === 'doorw' && (T => T.every(v => p.pos[v * 3] > 7.44 && p.pos[v * 3] < 7.61 && p.pos[v * 3 + 2] > 1.95 && p.pos[v * 3 + 2] < 2.85 && p.pos[v * 3 + 1] < 5.33))); if (gone) { const keep = []; for (let i = 0; i < idx.length; i += 3) if (!gone([idx[i], idx[i + 1], idx[i + 2]])) keep.push(idx[i], idx[i + 1], idx[i + 2]); idx = keep; }
+      const gone = Stairs.gone(p) || Doors.gone(p) || Plinth.gone(p) || Sills.gone(p) || Front.gone(p) || Birches.gone(p) || (p.group === 'u' && p.mat === 'doorw' && (T => T.every(v => p.pos[v * 3] > 7.44 && p.pos[v * 3] < 7.61 && p.pos[v * 3 + 2] > 1.95 && p.pos[v * 3 + 2] < 2.85 && p.pos[v * 3 + 1] < 5.33))); if (gone) { const keep = []; for (let i = 0; i < idx.length; i += 3) if (!gone([idx[i], idx[i + 1], idx[i + 2]])) keep.push(idx[i], idx[i + 1], idx[i + 2]); idx = keep; }
       { const old = Layout.gone(p); if (old) { const keep = []; for (let i = 0; i < idx.length; i += 3) if (!old([idx[i], idx[i + 1], idx[i + 2]])) keep.push(idx[i], idx[i + 1], idx[i + 2]); idx = keep; } }
       g.setIndex(idx); off += n;
       const m = new THREE.Mesh(g, material(p.mat)), clear = p.mat.startsWith('glass'); m.castShadow = !clear && !['grass', 'road', 'lamp', 'mesh'].includes(p.mat); m.receiveShadow = !clear; if (clear) m.renderOrder = 2;
@@ -85,6 +85,8 @@
     const closed = Stairs.build(); { const own = Layout.glow('stairs', Stairs.glow); joinIn(closed.hall, () => false, own); joinIn(closed.stair, () => false, own); joinIn([...Layout.kit.parts.values()], () => false, Layout.glow('kit')); }
     { const q = Balcony.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const q = Sills.build(parts, light); joinIn(q.parts, () => false, q.glow); }
+    { const q = Front.build(parts, light); joinIn(q.parts, () => false, q.glow); }
+    joinIn(Eaves.build(), () => false, () => [60, 20]);
     { const q = Plinth.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const d = Doors.build(parts, light); joinIn([...d.wall.parts.values()], () => false, d.glow); } // garage to boiler room
     { const W2 = Kit(); W2.group('u'); for (const [x, n] of [[7.46, -1], [7.585, 1]]) W2.panel((z, y) => [x, y, z], [n, 0, 0], 'plaster', W2.cuts([2.02, 2.80], .2), W2.cuts([UP - .02, 5.262], .2), []); // no door between laundry and bathroom: the wall runs through
@@ -113,7 +115,7 @@
       U.uTop.value.copy(col('#0e1c3c', '#3f7fc4', day)).multiplyScalar(mix(.22, 1.9, day)); U.uHor.value.copy(col('#1d2740', '#cfe0ea', day)).lerp(new THREE.Color('#f0a878'), warm * smooth(-8, 0, elev) * .6).multiplyScalar(mix(.34, 2.2, day)); U.uGlow.value.copy(sun.color).multiplyScalar(mix(0, 3.2, smooth(-5, 5, elev))); U.uCloud.value = day;
       birches.season(S.season); hedge.season(S.season); if (S.autoLamps) S.lamps = elev < 3; setLamps(); const h = Math.floor(S.time), m = Math.round((S.time - h) * 60); $('clock').value = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); shadows(); stale = true; wake();
     }
-    function setLamps() { U.uLamp.value.set(S.lamps ? '#ffd5a6' : '#000').multiplyScalar(.62); const l = material('lamp'); l.emissive.set(S.lamps ? '#ffdcae' : '#000'); l.emissiveIntensity = 3; const s = material('shade'); s.emissive.set(S.lamps ? '#ffb871' : '#000'); s.emissiveIntensity = .9; const p = material('pane'); p.emissive.set(S.lamps && elev < 3 ? '#8a5a2c' : '#000'); $('lamps').setAttribute('aria-pressed', S.lamps); stale = true; wake(); }
+    function setLamps() { U.uLamp.value.set(S.lamps ? '#ffd5a6' : '#000').multiplyScalar(.62); U.uEave.value.set(S.lamps ? '#ffd5a6' : '#000').multiplyScalar(7); const l = material('lamp'); l.emissive.set(S.lamps ? '#ffdcae' : '#000'); l.emissiveIntensity = 3; const s = material('shade'); s.emissive.set(S.lamps ? '#ffb871' : '#000'); s.emissiveIntensity = .9; const p = material('pane'); p.emissive.set(S.lamps && elev < 3 ? '#8a5a2c' : '#000'); $('lamps').setAttribute('aria-pressed', S.lamps); stale = true; wake(); }
     const shadows = () => { renderer.shadowMap.needsUpdate = true; };
 
     /* ---------- walking ---------- */

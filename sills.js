@@ -4,7 +4,7 @@
   const UP = 3.18, W = 13.99, D = 9.55;
   // along: axis of the wall, face: outermost finish at the window, out: where it faces, frame: outer side of the window frame, a..b: the opening, y: its lower edge
   const LIST = [
-    { n: 'kitchen', along: 0, face: -.045, out: -1, frame: .19, a: 1.04, b: 2.83, y: .9, g: 'g' },
+    { n: 'kitchen', along: 0, face: -.025, out: -1, frame: .19, a: 1.04, b: 2.83, y: .9, g: 'g' },
     { n: 'porch', along: 0, face: .80, out: -1, frame: .95, a: 5.91, b: 6.60, y: .9, g: 'g' },
     { n: 'study', along: 0, face: D + .025, out: 1, frame: D - .19, a: 6.07, b: 7.87, y: .9, g: 'g' },
     { n: 'boiler', along: 0, face: D, out: 1, frame: D - .19, a: 11.59, b: 12.49, y: .9, g: 'g' },
