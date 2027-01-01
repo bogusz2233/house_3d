@@ -16,7 +16,7 @@
 
     /* ---------- materials ---------- */
     const U = Look.uniforms();
-    const LOOK = { drip: '#121314', plinth: '#c9cdcf', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#55783a', leaf2: '#46603a', brown: '#7a5140', cream: '#e2d9bf', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#dfe6e8', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', lamp: '#fff6e6' };
+    const LOOK = { blind: '#5b6367', drip: '#121314', plinth: '#c9cdcf', white: '#f4f3f0', doorw: '#efede8', cab: '#e6e3dc', metal: '#50575b', frame: '#4a5054', dark: '#474d50', black: '#26292b', gate: '#666d71', fence: '#383e42', mesh: '#383e42', soffit: '#6b6660', card: '#b48c62', lemon: '#e0b23c', terr: '#a9603f', leaf: '#55783a', leaf2: '#46603a', brown: '#7a5140', cream: '#e2d9bf', linen: '#e4dccd', curtain: '#e9e4da', sofa: '#8e9290', fabric: '#7d8487', fabric2: '#50697a', mirror: '#dfe6e8', red: '#a81c1c', shade: '#efe2c8', pane: '#53626b', roof2: '#6d4a3d', lamp: '#fff6e6' };
     // the Audi in the garage (car.js): colour, roughness, metalness
     const CAR = { carp: ['#07080a', .10, 0], cargl: ['#07090a', .05, 0], chrome: ['#b9bdc0', .22, .9], alloy: ['#a9adb0', .30, .75], tyre: ['#17181a', .85, 0], grl: ['#1d1f21', .5, 0], lampg: ['#a3abb1', .08, .3], amber: ['#d9701c', .2, 0], tail: ['#8f1216', .15, 0], plate: ['#eceeec', .5, 0], eu: ['#1f4fa8', .5, 0] };
     const TEX = { wood: 'herring', drip: 'metal', plinth: 'stone', linen: 'fabric', curtain: 'fabric', sofa: 'fabric', fabric: 'fabric', fabric2: 'fabric', terr: 'fabric' }, texture = makeTextures(renderer, coarse), mats = {}, glass = Look.glass(U);
@@ -87,6 +87,7 @@
     { const q = Sills.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const q = Front.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     joinIn(Eaves.build(), () => false, () => [60, 20]);
+    const blinds = Blinds.build(U, parts, light, material, doors); for (const m of blinds.meshes) { layers[m.userData.group].add(m); statics.push(m); }
     { const q = Plinth.build(parts, light); joinIn(q.parts, () => false, q.glow); }
     { const d = Doors.build(parts, light); joinIn([...d.wall.parts.values()], () => false, d.glow); } // garage to boiler room
     { const W2 = Kit(); W2.group('u'); for (const [x, n] of [[7.46, -1], [7.585, 1]]) W2.panel((z, y) => [x, y, z], [n, 0, 0], 'plaster', W2.cuts([2.02, 2.80], .2), W2.cuts([UP - .02, 5.262], .2), []); // no door between laundry and bathroom: the wall runs through
@@ -103,7 +104,7 @@
     const sun = new THREE.DirectionalLight('#fff', 1), SC = new THREE.Vector3(7.5, 1.5, 8.5); sun.castShadow = true; sun.shadow.mapSize.setScalar(coarse ? 2048 : 4096); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 }); sun.shadow.bias = -.0003; sun.shadow.normalBias = .02; sun.target.position.copy(SC); scene.add(sun, sun.target);
     // Declination, equation of time (min), clock offset from UTC. Site: 53.0° N, 23.1° E; the house is turned 12° clockwise from north.
     const SEASON = { jun: [23.44, -1.8, 2], mar: [0, -7.4, 1], dec: [-23.44, 1.8, 1] };
-    const S = { season: 'jun', time: 15.5, lamps: false, autoLamps: true, furn: true, cut: 'all', mode: 'orbit', view: 'body' };
+    const S = { season: 'jun', time: 15.5, lamps: false, autoLamps: true, furn: true, cut: 'all', mode: 'orbit', view: 'body', blinds: 0 };
     let elev = 40, stale = true, shown = null, shotAt = 0; /* stale: the room's reflections need a new picture */ const col = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
     function setSun() {
       const [dec, eot, tz] = SEASON[S.season], ha = ((S.time - tz + 23.1 / 15 + eot / 60) - 12) * 15 * rad, la = 53 * rad, de = dec * rad;
@@ -154,7 +155,7 @@
     function exposure() {
       const out = outside_(); if (S.mode === 'orbit' && !fly) return out;
       const c = S.mode === 'walk' && !fly ? { x: me.x, y: me.y + 1.6, z: me.z } : cam.position, r = roomAt(c.x, c.z, c.y - 1.6) || (outside(c.x, c.z, c.y - 1.6) ? null : room || lastIn); if (!r || !self.BAKE) return out;
-      const [s, l] = BAKE.rooms[r.id] || [0, .62], E = Math.pow(s, .62) * U.uSky.value.g * 1.35 + (S.lamps || r.floor === 2 ? l * .8 : 0); return clamp(1.15 / (E + .06), .34, 6);
+      const [s, l] = BAKE.rooms[r.id] || [0, .62], E = Math.pow(s * blinds.day(r.id), .62) * U.uSky.value.g * 1.35 + (S.lamps || r.floor === 2 ? l * .8 : 0); return clamp(1.15 / (E + .06), .34, 6);
     }
     // drop resolution on devices that cannot keep up
     let slow = 0, scale = 1, pinned = false; const ease = [() => scale = .8, () => pipe.ao = false, () => lawn.userData.off = true, () => scale = .65, () => scale = .5];
@@ -186,6 +187,7 @@
       }
       if (S.mode !== 'walk' || !fly && me.y < 5 && lad.t === 1 && Math.hypot(me.x - Attic.MX, me.z - 4.1) > 3.2) lad.want = 0;
       if (lad.t !== lad.want) { lad.t = clamp(lad.t + Math.sign(lad.want - lad.t) * dt / 1.9, 0, 1); lad.pose(); moving = true; }
+      if (blinds.step(dt, S.blinds, me, S.mode === 'walk' && !fly)) { moving = true; stale = true; }
       if (moving) { shadows(); busy = true; }
       const ex = exposure(), dx = ex - expo; if (Math.abs(dx) > .002) { expo += dx * (still ? 1 : Math.min(1, dt * 3.2)); busy = true; }
       if (paint(now, moving || alive)) busy = true; if (held) running = false; else if (busy || same < pipe.frames) requestAnimationFrame(frame); else running = false;
@@ -286,14 +288,14 @@
     const look = v => { S.view = v; if (S.mode === 'walk' && !fly) { person.face(me.yaw * rad); lit(); } show(); }; $('who').onclick = e => { const v = e.target.dataset.v; if (v) look(v); };
     $('season').onclick = e => { const s = e.target.dataset.s; if (!s) return; S.season = s; press('season', 's', s); S.autoLamps = true; setSun(); };
     $('time').oninput = e => { S.time = +e.target.value; S.autoLamps = true; setSun(); };
-    $('lamps').onclick = () => { S.lamps = !S.lamps; S.autoLamps = false; setLamps(); }; $('furn').onclick = () => { S.furn = !S.furn; show(); };
+    $('lamps').onclick = () => { S.lamps = !S.lamps; S.autoLamps = false; setLamps(); }; $('furn').onclick = () => { S.furn = !S.furn; show(); }; $('blinds').onclick = e => { const b = e.target.dataset.b; if (b) { S.blinds = +b; press('blinds', 'b', b); wake(); } };
     $('floors').onclick = e => { const f = e.target.dataset.f; if (f) { floor = +f; drawPlan(); wake(); } }; $('more').onclick = () => { const on = $('dock').classList.toggle('all'); $('more').setAttribute('aria-expanded', on); document.body.classList.toggle('more', on); }; $('toggle').onclick = () => { $('tip').hidden = true; $('toggle').setAttribute('aria-expanded', document.body.classList.toggle('open')); };
     addEventListener('resize', fit);
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); sub.textContent = 'The 3D view was interrupted. Reload the page to continue.'; });
 
     /* ---------- start, or pick up where a refreshed page left off ---------- */
-    const api = { S, me, orb, step, rooms, doors, K, goRoom, goOut, goIn, blocked, floorAt, setSun, show, place, wake, info: () => renderer.info.render, pipe, busy: () => running, cam, flying: () => !!fly, climb, lad, person, birches, stand, look, dist: () => back, boom, hits, snap: (n, keep) => { held = pinned = true; pipe.frames = n; if (!keep && S.mode === 'walk' && !fly) stand(); place(); expo = exposure(); stale = true; shotAt = 0; same = 0; for (let i = 0; i < n; i++) paint(performance.now(), false); } };
-    const hot = self.claude?.hot, boot = async d => { await pipe.warm(scene, cam); if (d && d.me) { Object.assign(S, d.S); Object.assign(me, d.me); Object.assign(orb, d.orb); told = 1; if (me.y > UP + .3) { lad.t = lad.want = 1; lad.pose(); } press('season', 's', S.season); $('time').value = S.time; } drawPlan(); setSun(); show(); if (S.mode === 'walk') stand(); fit(); place(); expo = exposure(); const r = rooms.find(r => '#' + r.id === location.hash); if (r) goRoom(r); wake(); self.walkthrough = api; };
+    const api = { S, blinds, shadows, me, orb, step, rooms, doors, K, goRoom, goOut, goIn, blocked, floorAt, setSun, show, place, wake, info: () => renderer.info.render, pipe, busy: () => running, cam, flying: () => !!fly, climb, lad, person, birches, stand, look, dist: () => back, boom, hits, snap: (n, keep) => { held = pinned = true; pipe.frames = n; if (!keep && S.mode === 'walk' && !fly) stand(); place(); expo = exposure(); stale = true; shotAt = 0; same = 0; for (let i = 0; i < n; i++) paint(performance.now(), false); } };
+    const hot = self.claude?.hot, boot = async d => { await pipe.warm(scene, cam); if (d && d.me) { Object.assign(S, d.S); Object.assign(me, d.me); Object.assign(orb, d.orb); told = 1; if (me.y > UP + .3) { lad.t = lad.want = 1; lad.pose(); } press('season', 's', S.season); $('time').value = S.time; } press('blinds', 'b', S.blinds); blinds.jump(S.blinds, me, S.mode === 'walk'); drawPlan(); setSun(); show(); if (S.mode === 'walk') stand(); fit(); place(); expo = exposure(); const r = rooms.find(r => '#' + r.id === location.hash); if (r) goRoom(r); wake(); self.walkthrough = api; };
     hot?.snapshot?.(() => ({ S: { ...S }, me: { ...me }, orb: { ...orb } })); hot?.ready ? hot.ready(boot) : boot(hot?.data);
   }
   if (self.THREE) requestAnimationFrame(() => setTimeout(start)); else sub.textContent = 'The 3D library did not load. Check the connection and reload the page.';
