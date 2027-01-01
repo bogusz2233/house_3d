@@ -7,8 +7,9 @@
     [9.27, 17.63, 10.2, .125, [.055, -.070], 2.3], [5.31, 17.71, 10.0, .115, [.065, -.085], 1.7], [2.58, 17.70, 11.2, .130, [.018, -.022], 0],
     [7.50, 22.31, 11.0, .150, [.010, .012], 0], [3.87, 22.16, 9.6, .095, [-.040, .055], 0], [0.53, 22.38, 10.6, .120, [-.060, .078], 0]
   ];
-  // drawn trees that stood in the same place
-  const OLD = [[4.5, 24.6], [10.2, 21.5]], old = (x, z) => OLD.some(([a, b]) => Math.hypot(x - a, z - b) < 2.4);
+  // drawn trees that are left out: those that stood in the same place, and all outside the boundary fence
+  const PLOT = [-10.5, 19.3, -5.65, 27.3], outside = (x, z) => x < PLOT[0] || x > PLOT[1] || z < PLOT[2] || z > PLOT[3];
+  const OLD = [[4.5, 24.6], [10.2, 21.5]], old = (x, z) => outside(x, z) || OLD.some(([a, b]) => Math.hypot(x - a, z - b) < 2.4);
 
   root.Birches = {
     TREES,
