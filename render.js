@@ -6,7 +6,7 @@
 
   /* ---------- values shared by every shader ---------- */
   Look.uniforms = () => ({
-    uSky: f1(new THREE.Color()), uLamp: f1(new THREE.Color()), uLift: f1(0), uEave: f1(new THREE.Color(0, 0, 0)), uSun: f1(new THREE.Vector3(0, 1, 0)), uTop: f1(new THREE.Color()), uHor: f1(new THREE.Color()), uGlow: f1(new THREE.Color()), uCloud: f1(1), uNight: f1(0),
+    uSky: f1(new THREE.Color()), uLamp: f1(new THREE.Color()), uLift: f1(0), uEave: f1(new THREE.Color(0, 0, 0)), uBlind: f1(new THREE.Vector2(1, 1)), uSun: f1(new THREE.Vector3(0, 1, 0)), uTop: f1(new THREE.Color()), uHor: f1(new THREE.Color()), uGlow: f1(new THREE.Color()), uCloud: f1(1), uNight: f1(0),
     uOut: f1(new THREE.Vector4(1, 1, 0, 0)),                      // exposure indoors, exposure outdoors, 1 = write plain light values (for reflections), frame number
     uAO: f1(null), uAOp: f1(new THREE.Vector4(1, 1, 0, 0)),       // 1/width, 1/height, on
     uProbe: f1(null), uPOn: f1(0), uPA: f1(new THREE.Vector3()), uPB: f1(new THREE.Vector3()), uPP: f1(new THREE.Vector3()), // the room's reflection picture and the room's box
@@ -78,19 +78,19 @@ vec2 sl=rel.xy*2.-1.;sl*=abs(sl)*normalScale;normal=normalize(normalize(tbn[0]+1
       if (extra.shell) swap('#include <normal_fragment_maps>', '');
       if (name === 'grass') swap('#include <map_fragment>', '#include <map_fragment>\n{vec2 g=vW.xz;float a=sn(g*.21)*.6+sn(g*.71+7.)*.4,b=sn(g*.09+3.);diffuseColor.rgb*=mix(vec3(.80,.86,.74),vec3(1.18,1.12,1.02),a)*mix(1.,.86,b);float far=dot(texture2D(map,vMapUv*.13+.37).rgb,vec3(.3,.6,.1));diffuseColor.rgb*=mix(1.,far*6.,.5);}');
       swap('#include <lights_fragment_end>', `#include <lights_fragment_end>
-float sk=pow(max(vBk.x,0.),.62)+.012;sk=mix(sk,.22+.78*pow(max(vBk.x,0.),.4),uLift);float gy=dot(uSky,vec3(.3,.5,.2)); // low daylight is lifted, the way an eye adapts indoors
+float dl=max(vBk.x,0.)*shade(vW),sk=pow(dl,.62)+.012;sk=mix(sk,.22+.78*pow(dl,.4),uLift);float gy=dot(uSky,vec3(.3,.5,.2)); // low daylight is lifted, the way an eye adapts indoors
 vec3 sc=mix(gy*vec3(1.06,1.,.92),uSky,smoothstep(.25,.75,sk)),amb=sk*sc+vBk.y*uLamp;
 float ao=contact();vec3 ac=vec3(ao)/(1.-(1.-ao)*material.diffuseColor*.7);
 float tilt=clamp(1.+dot(normal-nonPerturbedNormal,viewMatrix[1].xyz)*.9,.4,1.5);
 reflectedLight.indirectDiffuse+=material.diffuseColor*amb*ac*tilt;
 reflectedLight.directDiffuse+=material.diffuseColor*RECIPROCAL_PI*ao*eaves(vW,inverseTransformDirection(normal,viewMatrix));
 {vec3 rv=reflect(-geometryViewDir,normal);vec3 rw=inverseTransformDirection(rv,viewMatrix);rw+=vec3(1e-5);float nv=saturate(dot(normal,geometryViewDir));
-vec3 e=around(vW,rw,material.roughness,amb,vBk.x);reflectedLight.indirectSpecular+=e*EnvironmentBRDF(normal,geometryViewDir,material.specularColor,material.specularF90,material.roughness)*clamp(pow(nv+ao,exp2(-16.*material.roughness-1.))-1.+ao,0.,1.);}
+vec3 e=around(vW,rw,material.roughness,amb,dl);reflectedLight.indirectSpecular+=e*EnvironmentBRDF(normal,geometryViewDir,material.specularColor,material.specularF90,material.roughness)*clamp(pow(nv+ao,exp2(-16.*material.roughness-1.))-1.+ao,0.,1.);}
 ${extra.light || ''}`);
       if (name === 'mirror') swap('#include <opaque_fragment>', '#include <opaque_fragment>\nbool flat_=abs(vW.x-uMirX)<.02&&uOut.z<.5;');
       swap('#include <tonemapping_fragment>', 'gl_FragColor.rgb=enc(gl_FragColor.rgb);' + (name === 'mirror' ? 'if(flat_){vec4 q=uMirM*vec4(vW,1.);gl_FragColor.rgb=texture2D(uMir,q.xy/q.w).rgb*vec3(.95,.97,.96);}' : ''));
       const contact = `float contact(){if(uAOp.z<.5)return 1.;vec2 px=1./vec2(textureSize(uAO,0)),uv=gl_FragCoord.xy*uAOp.xy;float z=vViewPosition.z,a=0.,w=0.;for(int i=0;i<4;i++){vec2 t=texture2D(uAO,uv+(vec2(i&1,i>>1)-.5)*px).rg;float k=1./(.002+abs(t.g-z)/z);a+=t.r*k;w+=k;}return a/w;}\n`;
-      swap('void main() {', Eaves.shader + contact + 'void main() {');
+      swap('void main() {', Eaves.shader + Blinds.shader + contact + 'void main() {');
       s.fragmentShader = Look.common + (name === 'mirror' ? 'uniform sampler2D uMir;uniform mat4 uMirM;uniform float uMirX;\n' : '') + 'varying vec2 vBk;\n' + s.fragmentShader;
     };
     return x;
